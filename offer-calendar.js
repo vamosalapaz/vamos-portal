@@ -6,7 +6,9 @@
    (offer_calendar_book). If the calendar can't load, the page keeps the normal "Book now" button.
    Nov 13 (later): no guests stepper (FareHarbor asks for the group size at checkout) and no "see all dates" link.
    If the current month has no open dates, the first visit jumps to the first month that has some.
-   LIVE since Nov 13, 2026. With LIVE = false it shows only after ?cal=1 (remembered in this browser; ?cal=0 turns it off). */
+   LIVE since Nov 13, 2026. With LIVE = false it shows only after ?cal=1 (remembered in this browser; ?cal=0 turns it off).
+   Nov 29, 2026: The Hook's whale shark offers show their listed start time with an asterisk ("Book 12 pm*") and a note
+   that most trips leave then but the government sometimes assigns a different time the day before. */
 (function () {
   'use strict';
   var LIVE = true; // Nov 13, 2026: on for everyone (Peter)
@@ -30,14 +32,14 @@
     left: function (n) { return 'quedan ' + n; }, none: 'No hay salidas con lugar este día.', noneMonth: 'Sin fechas con lugar este mes.',
     nextOpen: 'Próxima fecha con lugar:', tryNext: 'Ver el mes siguiente', priceNote: 'El total final aparece al pagar.',
     perPerson: 'por persona', perGroup: 'por grupo', guest: function (n) { return n + (n === 1 ? ' persona' : ' personas'); },
-    tsdb: 'El parque asigna la hora exacta un día antes.', all: 'Ver todas las fechas y horarios', open: 'Con lugar'
+    tsdb: function (t) { return '*La mayoría de estos tours salen a las ' + t + ', pero a veces el gobierno asigna otra hora de salida un día antes.'; }, all: 'Ver todas las fechas y horarios', open: 'Con lugar'
   } : {
     title: 'Pick your date', sub: 'Live availability. Choose a day and book instantly.', guests: 'Guests', fewer: 'Fewer', more: 'More',
     prev: 'Previous month', next: 'Next month', loading: 'Checking availability…', book: 'Book', bookAt: function (t) { return 'Book ' + t; },
     left: function (n) { return n + ' left'; }, none: 'No departures with space this day.', noneMonth: 'No dates with space this month.',
     nextOpen: 'Next date with space:', tryNext: 'See next month', priceNote: 'Final total shown at checkout.',
     perPerson: 'per person', perGroup: 'per group', guest: function (n) { return n + (n === 1 ? ' guest' : ' guests'); },
-    tsdb: 'The park assigns the exact time the day before.', all: 'See all dates and times', open: 'Has space'
+    tsdb: function (t) { return '*Most of these trips leave at ' + t + ', but the government sometimes assigns a different start time the day before.'; }, all: 'See all dates and times', open: 'Has space'
   };
 
   var CSS = [
@@ -188,12 +190,12 @@
         var unit = /person|persona/i.test(info.unit || '') ? T.perPerson : info.unit ? T.perGroup : '';
         h += '<div class="vlp-oc-dh">' + esc(cap1(fmt(sel, { weekday: 'long', month: 'long', day: 'numeric' }))) + '</div>';
         if (info.price) h += '<div class="vlp-oc-pr"><b>' + esc(info.price) + '</b> ' + esc(unit) + ' · ' + esc(T.priceNote) + '</div>';
-        if (tsdb()) h += '<p class="vlp-oc-m">' + esc(T.tsdb) + '</p>';
-        h += '<div class="vlp-oc-btns">' + (tsdb() ? slots.slice(0, 1) : slots).map(function (s, i) {
-          var label = tsdb() ? T.book : T.bookAt(fmtTime(s.t));
-          var extra = !tsdb() && info.type === 'shared' && s.s != null && s.s <= 5 ? '<small>· ' + esc(T.left(s.s)) + '</small>' : '';
+        h += '<div class="vlp-oc-btns">' + slots.map(function (s, i) {
+          var label = T.bookAt(fmtTime(s.t) + (tsdb() ? '*' : ''));
+          var extra = info.type === 'shared' && s.s != null && s.s <= 5 ? '<small>· ' + esc(T.left(s.s)) + '</small>' : '';
           return '<a class="vlp-oc-book" data-i="' + i + '" href="' + esc(bookHref(s)) + '">' + esc(label) + extra + '</a>';
         }).join('') + '</div>';
+        if (tsdb()) h += '<p class="vlp-oc-m">' + esc(T.tsdb(fmtTime(slots[0].t))) + '</p>';
       }
       dayEl.innerHTML = h;
       dayEl.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { sel = b.getAttribute('data-go'); draw(); }); });

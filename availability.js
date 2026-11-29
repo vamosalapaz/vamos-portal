@@ -13,7 +13,11 @@
    v54 (Nov 8, 2026): availability_results dataLayer event once results load (search_from, search_to, guests, search_page,
    results = experiences shown as open, 0 = nothing available). availability_search itself is unchanged.
    v55 (Nov 8, 2026): /activities/swimming-with-the-whale-sharks gets a month calendar across all whale shark operators
-   (Worker route /month) instead of the date box; call-to-book departures get an "Ask about this departure" WhatsApp button. */
+   (Worker route /month) instead of the date box; call-to-book departures get an "Ask about this departure" WhatsApp button.
+   v56 (Nov 29, 2026): The Hook's whale shark trips show their listed start time with an asterisk ("12:00 pm*") and a note
+   that most trips leave then but the government sometimes assigns a different time the day before (was "time set the day
+   before" with no time). The whale shark calendar gets three selling points under its heading: live availability across
+   operators, book direct with the operator, compare in one place. */
 (function () {
   'use strict';
   var API = 'https://vamos-availability.solitary-wind-dfb8.workers.dev/search';
@@ -41,7 +45,7 @@
     sub: function (g) { return 'En vivo desde los calendarios de reserva de cada operador, para ' + T.guest(g) + '.'; },
     hidden: function (n, d) { return n + (n === 1 ? ' experiencia está llena o no sale ' : ' experiencias están llenas o no salen ') + d + '.'; },
     showAnyway: 'Mostrarlas de todos modos', hideFull: 'Ocultar las llenas', fullOn: function (d) { return 'Lleno ' + d; },
-    space: 'Hay lugar', tsdb: 'hora por confirmar', tsdbNote: 'La autoridad del parque asigna la hora de salida un día antes del tour.',
+    space: 'Hay lugar', tsdbNote: function (t) { return '*La mayoría de estos tours salen a las ' + t + ', pero a veces el gobierno asigna otra hora de salida un día antes.'; },
     departures: 'SALIDAS CON LUGAR', available: 'DISPONIBLE', left: function (n) { return 'quedan ' + n; }, privateNote: 'Barco completo, solo tu grupo',
     anyDeparture: 'Disponible', moreDays: function (n) { return '+' + n + ' días más'; },
     askTitle: function (d) { return 'Pregúntanos por ' + d; },
@@ -70,7 +74,7 @@
     sub: function (g) { return "Live from the operators' booking calendars, for " + T.guest(g) + '.'; },
     hidden: function (n, d) { return n + (n === 1 ? ' experience is' : ' experiences are') + ' full or not running ' + d + '.'; },
     showAnyway: 'Show them anyway', hideFull: 'Hide full ones', fullOn: function (d) { return 'Full ' + d; },
-    space: 'Space available', tsdb: 'time set the day before', tsdbNote: 'The park authority assigns the departure time the day before your tour.',
+    space: 'Space available', tsdbNote: function (t) { return '*Most of these trips leave at ' + t + ', but the government sometimes assigns a different start time the day before.'; },
     departures: 'DEPARTURES WITH SPACE', available: 'AVAILABLE', left: function (n) { return n + ' left'; }, privateNote: 'Whole boat, just your group',
     anyDeparture: 'Available', moreDays: function (n) { return '+' + n + ' more days'; },
     askTitle: function (d) { return 'Ask us about ' + d; },
@@ -444,6 +448,11 @@
     var MONTH_API = API.replace(/\/search$/, '/month');
     var W = ES ? {
       title: 'Qué operadores tienen lugar en tu día?', note: 'Todos los operadores de tiburón ballena con los que trabajamos, en vivo desde sus calendarios de reserva.',
+      perks: [
+        ['Disponibilidad en vivo', 'Consultamos en este momento los calendarios de reserva de cada operador de tiburón ballena con el que trabajamos.'],
+        ['Reserva directo con el operador', 'Reservas en el sistema de reservas del propio operador, a su precio, y tu confirmación llega directo de ellos.'],
+        ['Compara en un solo lugar', 'Todas las salidas con lugar en tu día, lado a lado, sin revisar cada sitio por separado.']
+      ],
       ops: function (n) { return n === 1 ? '1 operador con lugar' : n + ' operadores con lugar'; },
       legendOps: 'Operadores con lugar para reservar en línea', legendCall: 'Una salida que todavía no se puede reservar en línea',
       prev: 'Mes anterior', next: 'Mes siguiente', loading: 'Consultando los calendarios de los operadores…',
@@ -459,6 +468,11 @@
       waUp: function (d, g) { return 'Hola! Me interesa Whale Shark After Hours ' + d + ' para ' + T.guest(g) + '. Está disponible?'; }
     } : {
       title: 'Who has space on your day?', note: "All whale shark operators we work with, live from their booking calendars.",
+      perks: [
+        ['Live availability', "We check every whale shark operator we work with, live from their own booking calendars."],
+        ['Book direct with the operator', "You book in the operator's own booking system at their price, and your confirmation comes straight from them."],
+        ['Compare in one place', 'Every departure with space on your day, side by side, without checking each website.']
+      ],
       ops: function (n) { return n === 1 ? '1 operator with space' : n + ' operators with space'; },
       legendOps: 'Operators with space you can book online', legendCall: "A departure that isn't bookable online yet",
       prev: 'Previous month', next: 'Next month', loading: "Checking the operators' calendars…",
@@ -479,6 +493,11 @@
       '.vlp-wc [hidden]{display:none!important}',
       '.vlp-wc-h{font-size:22px;line-height:1.25;margin:0 0 4px;font-weight:700}',
       '.vlp-wc-note{margin:0 0 14px;font-size:15px;opacity:.8}',
+      '.vlp-wc-perks{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}',
+      '.vlp-wc-perks li{display:flex;gap:10px;align-items:flex-start;background:#F2F9F4;border:1px solid #CFE3D5;border-radius:10px;padding:12px}',
+      '.vlp-wc-perks i{flex:none;width:28px;height:28px;border-radius:999px;background:#1C6B3A;color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal}',
+      '.vlp-wc-perks span{display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.4;color:#46525C}',
+      '.vlp-wc-perks b{font-size:15px;color:#17202A;font-weight:700}',
       '.vlp-wc-cols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}',
       '.vlp-wc-cal{flex:1 1 340px;max-width:460px;background:#fff;border:1px solid #E5DFD1;border-radius:12px;padding:14px 12px;display:flex;flex-direction:column;gap:12px;box-shadow:0 4px 16px rgba(23,32,42,.08)}',
       '.vlp-wc-day{flex:999 1 420px;min-width:0;display:flex;flex-direction:column;gap:12px}',
@@ -570,7 +589,7 @@
         var calls = ((o.calls || {})[d] || []);
         if (calls.length) out.calls.push({ o: o, t: calls[0].t });
       });
-      var first = function (g) { return g.items.reduce(function (m, x) { var t = x.o.tsdb ? '99:99' : x.slots[0].t || '99:99'; return t < m ? t : m; }, '99:99'); };
+      var first = function (g) { return g.items.reduce(function (m, x) { var t = x.slots[0].t || '99:99'; return t < m ? t : m; }, '99:99'); };
       out.groups = Object.keys(byOp).map(function (op) { return { op: op, items: byOp[op] }; });
       out.groups.sort(function (a, b) { return first(a).localeCompare(first(b)) || a.op.localeCompare(b.op); });
       out.n = out.groups.length;
@@ -583,7 +602,9 @@
     addCss();
     var st = el('style', { id: 'vlp-wc-css' }); st.textContent = CSSW; document.head.appendChild(st);
     var wrap = el('section', { class: 'vlp-wc', 'aria-label': W.title });
+    var CK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
     wrap.innerHTML = '<h2 class="vlp-wc-h">' + esc(W.title) + '</h2><p class="vlp-wc-note">' + esc(W.note) + '</p>' +
+      '<ul class="vlp-wc-perks">' + W.perks.map(function (p) { return '<li><i>' + CK + '</i><span><b>' + esc(p[0]) + '</b>' + esc(p[1]) + '</span></li>'; }).join('') + '</ul>' +
       '<div class="vlp-wc-cols"><div class="vlp-wc-cal">' +
         '<div class="vlp-wc-top"><button type="button" class="vlp-wc-nav" data-m="-1" aria-label="' + esc(W.prev) + '">' + CH + '</button>' +
         '<span class="vlp-wc-mo" aria-live="polite"></span>' +
@@ -679,19 +700,20 @@
       h += '<div class="vlp-wc-dh"><h2>' + esc(dayLong(d).replace(/^./, function (c) { return c.toUpperCase(); })) + '</h2>' +
         '<p>' + esc(inf.n ? W.sub(inf.n, guests) : inf.calls.length ? W.noneOnline : W.none) + '</p></div>';
       inf.groups.forEach(function (g) {
-        var tsdb = g.items.some(function (x) { return x.o.tsdb; });
+        // v56: The Hook (tsdb) shows its listed start time with an asterisk; the note goes under the buttons
+        var tx = g.items.filter(function (x) { return x.o.tsdb && x.slots[0].t && x.slots[0].t !== '00:00'; })[0];
+        var tsdbHtml = tx ? '<div class="vlp-wc-tsdb">' + esc(T.tsdbNote(fmtTime(tx.slots[0].t))) + '</div>' : '';
         if (g.items.length === 1) {
           var x = g.items[0], o = x.o;
           h += '<article class="vlp-wc-card"><span class="vlp-wc-k">' + esc(o.op) + ' · ' + esc(o.type === 'private' ? W.priv : W.shared) + '</span>' +
-            '<h3>' + esc(nm(o)) + '</h3>' + priceHtml(o) + (tsdb ? '<div class="vlp-wc-tsdb">' + esc(T.tsdbNote) + '</div>' : '') +
-            '<div class="vlp-wc-btns">' + bookBtns(o, x.slots, d) + '</div></article>';
+            '<h3>' + esc(nm(o)) + '</h3>' + priceHtml(o) +
+            '<div class="vlp-wc-btns">' + bookBtns(o, x.slots, d) + '</div>' + tsdbHtml + '</article>';
         } else {
           h += '<article class="vlp-wc-card"><span class="vlp-wc-k">' + esc(g.op) + ' · ' + esc(W.options(g.items.length)) + '</span>' +
-            (tsdb ? '<div class="vlp-wc-tsdb">' + esc(T.tsdbNote) + '</div>' : '') +
             g.items.map(function (x) {
               return '<div class="vlp-wc-row"><div class="vlp-wc-rt"><b>' + esc(nm(x.o)) + '</b><small>' + esc([x.o.price, unitLabel(x.o.unit)].filter(Boolean).join(' ')) + '</small></div>' +
                 '<div class="vlp-wc-btns">' + bookBtns(x.o, x.slots, d) + '</div></div>';
-            }).join('') + '</article>';
+            }).join('') + tsdbHtml + '</article>';
         }
       });
       inf.ups.forEach(function (o) {
@@ -721,9 +743,9 @@
 
     function priceHtml(o) { return o.price ? '<span class="vlp-wc-pr">' + esc(o.price) + ' <span>' + esc(unitLabel(o.unit)) + '</span></span>' : ''; }
     function bookBtns(o, slots, d) {
-      if (o.tsdb || !slots[0].t || slots[0].t === '00:00') return '<a class="vlp-wc-book" href="' + esc(offerHref(o, d)) + '">' + esc(W.book) + '</a>';
+      if (!slots[0].t || slots[0].t === '00:00') return '<a class="vlp-wc-book" href="' + esc(offerHref(o, d)) + '">' + esc(W.book) + '</a>';
       return slots.map(function (s) {
-        var t = fmtTime(s.t);
+        var t = fmtTime(s.t) + (o.tsdb ? '*' : '');
         if (o.type === 'shared' && s.s != null && s.s <= 5) t += ' · ' + T.left(s.s);
         return '<a class="vlp-wc-book" href="' + esc(offerHref(o, d)) + '">' + esc(W.bookAt(t)) + '</a>';
       }).join('');
@@ -904,20 +926,17 @@
   function stripHtml(o, od) {
     var dates = Object.keys(od.days).sort();
     var single = q.from === q.to;
-    if (o.tsdb) {
-      if (single) return '<div class="vlp-av-tsdb"><b>' + esc(T.space) + ' · ' + esc(T.tsdb) + '</b><span>' + esc(T.tsdbNote) + '</span></div>';
-      return '<div class="vlp-av-days">' + dates.slice(0, 6).map(function (d) {
-        return '<div class="vlp-av-day"><b>' + esc(dayWd(d)) + '</b><span class="vlp-av-tsdbday">' + esc(T.space) + ' · ' + esc(T.tsdb) + '</span></div>';
-      }).join('') + '</div>' + (dates.length > 6 ? '<span class="vlp-av-note">' + esc(T.moreDays(dates.length - 6)) + '</span>' : '') +
-        '<span class="vlp-av-note" style="font-size:13px;color:#6A4300">' + esc(T.tsdbNote) + '</span>';
-    }
+    // v56: The Hook's whale shark trips (tsdb) show their listed start time with an asterisk, plus the note below
+    var tsdbT = '';
+    if (o.tsdb) dates.some(function (d) { return od.days[d].some(function (s) { if (s.t && s.t !== '00:00') { tsdbT = s.t; return true; } return false; }); });
+    var tsdbHtml = tsdbT ? '<span class="vlp-av-note" style="font-size:13px;color:#6A4300">' + esc(T.tsdbNote(fmtTime(tsdbT))) + '</span>' : '';
     function chips(list) {
       // Day-only trips (no departure time, e.g. Good Medicine): no chip — the "AVAILABLE" caption already says it
       // Inquiry offers (calendar read, booked on WhatsApp, e.g. Miko): the calendar's start time is a placeholder
       list = list.filter(function (s) { return s.t && s.t !== '00:00' && !o.inquiry; });
       if (!list.length) return single ? '' : '<span class="vlp-av-chip">' + esc(T.anyDeparture) + '</span>';
       return list.map(function (s) {
-        var t = fmtTime(s.t);
+        var t = fmtTime(s.t) + (o.tsdb ? '*' : '');
         if (o.type === 'shared' && s.s != null && s.s <= 5) t += ' · ' + T.left(s.s);
         return '<span class="vlp-av-chip">' + esc(t) + '</span>';
       }).join('');
@@ -928,11 +947,11 @@
       return '<span class="vlp-av-cap">' + esc(T.available) + '</span><div class="vlp-av-chips">' + priv + '</div>' + rqButtons(o.slug, dates[0], true);
     }
     if (single) {
-      return '<span class="vlp-av-cap">' + esc(o.type === 'shared' ? T.departures : T.available) + '</span><div class="vlp-av-chips">' + chips(od.days[dates[0]]) + priv + '</div>';
+      return '<span class="vlp-av-cap">' + esc(o.type === 'shared' ? T.departures : T.available) + '</span><div class="vlp-av-chips">' + chips(od.days[dates[0]]) + priv + '</div>' + tsdbHtml;
     }
     return '<div class="vlp-av-days">' + dates.slice(0, 6).map(function (d) {
       return '<div class="vlp-av-day"><b>' + esc(dayWd(d)) + '</b><div class="vlp-av-chips">' + chips(od.days[d]) + '</div></div>';
-    }).join('') + '</div>' + (dates.length > 6 ? '<span class="vlp-av-note">' + esc(T.moreDays(dates.length - 6)) + '</span>' : '') + priv;
+    }).join('') + '</div>' + (dates.length > 6 ? '<span class="vlp-av-note">' + esc(T.moreDays(dates.length - 6)) + '</span>' : '') + priv + tsdbHtml;
   }
 
   // Request to book (request.js, loaded separately): which offers allow it, and its texts
