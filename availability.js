@@ -17,7 +17,10 @@
    v56 (Nov 29, 2026): The Hook's whale shark trips show their listed start time with an asterisk ("12:00 pm*") and a note
    that most trips leave then but the government sometimes assigns a different time the day before (was "time set the day
    before" with no time). The whale shark calendar gets three selling points under its heading: live availability across
-   operators, book direct with the operator, compare in one place. */
+   operators, book direct with the operator, compare in one place.
+   v57 (Nov 30, 2026): whale_calendar_offer dataLayer event when someone taps an offer from the whale shark calendar's day list
+   (offer_slug, trip_date, guests, departure, link = book | details). Fills the gap between date chosen (availability_search)
+   and checkout opened (offer_calendar_book on the offer page). */
 (function () {
   'use strict';
   var API = 'https://vamos-availability.solitary-wind-dfb8.workers.dev/search';
@@ -616,6 +619,14 @@
       '</div><div class="vlp-wc-day" aria-live="polite"></div></div>';
     hero.appendChild(wrap);
     var gridEl = wrap.querySelector('.vlp-wc-grid'), moEl = wrap.querySelector('.vlp-wc-mo'), dayEl = wrap.querySelector('.vlp-wc-day');
+    // v57: step tracking. A tap from the day list to an offer page (Book <time> or See details) pushes whale_calendar_offer.
+    // The offer page then pushes offer_calendar_book when the FareHarbor checkout opens (offer-calendar.js).
+    dayEl.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a.vlp-wc-book, a.vlp-wc-link');
+      if (!a || !sel) return;
+      track('whale_calendar_offer', { offer_slug: a.getAttribute('data-slug') || '', trip_date: sel, guests: guests,
+        departure: a.getAttribute('data-t') || '', link: a.classList.contains('vlp-wc-link') ? 'details' : 'book' });
+    });
     var gEl = wrap.querySelector('.vlp-wc-step span');
     wrap.querySelectorAll('.vlp-wc-nav').forEach(function (b) {
       b.addEventListener('click', function () { var m = addMonths(month, +b.getAttribute('data-m')); if (m < minMonth || m > maxMonth) return; month = m; sel = ''; load(); });
@@ -720,7 +731,7 @@
         h += '<article class="vlp-wc-card up"><span class="vlp-wc-k">' + esc(W.upgrade) + '</span><h3>' + esc(nm(o)) + '</h3>' +
           '<p class="vlp-wc-muted">' + esc(W.upgradeNote) + '</p>' + priceHtml(o) +
           '<a class="vlp-wc-out mag whatsapp-link" data-wa-source="whale-calendar-upgrade" target="_blank" rel="noopener" href="' + esc(waLink(W.waUp(T.onDay(dayLong(d)), guests), o.slug)) + '">' + esc(T.bookWa) + '</a>' +
-          '<a class="vlp-wc-link" href="' + esc(offerHref(o, d)) + '">' + esc(ES ? 'Ver detalles' : 'See details') + '</a></article>';
+          '<a class="vlp-wc-link" data-slug="' + esc(o.slug) + '" href="' + esc(offerHref(o, d)) + '">' + esc(ES ? 'Ver detalles' : 'See details') + '</a></article>';
       });
       inf.calls.forEach(function (c, i) {
         var o = c.o;
@@ -743,11 +754,11 @@
 
     function priceHtml(o) { return o.price ? '<span class="vlp-wc-pr">' + esc(o.price) + ' <span>' + esc(unitLabel(o.unit)) + '</span></span>' : ''; }
     function bookBtns(o, slots, d) {
-      if (!slots[0].t || slots[0].t === '00:00') return '<a class="vlp-wc-book" href="' + esc(offerHref(o, d)) + '">' + esc(W.book) + '</a>';
+      if (!slots[0].t || slots[0].t === '00:00') return '<a class="vlp-wc-book" data-slug="' + esc(o.slug) + '" href="' + esc(offerHref(o, d)) + '">' + esc(W.book) + '</a>';
       return slots.map(function (s) {
         var t = fmtTime(s.t) + (o.tsdb ? '*' : '');
         if (o.type === 'shared' && s.s != null && s.s <= 5) t += ' · ' + T.left(s.s);
-        return '<a class="vlp-wc-book" href="' + esc(offerHref(o, d)) + '">' + esc(W.bookAt(t)) + '</a>';
+        return '<a class="vlp-wc-book" data-slug="' + esc(o.slug) + '" data-t="' + esc(s.t) + '" href="' + esc(offerHref(o, d)) + '">' + esc(W.bookAt(t)) + '</a>';
       }).join('');
     }
 
