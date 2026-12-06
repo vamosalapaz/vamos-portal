@@ -1317,7 +1317,7 @@
       back_urls: { success: page + '&pagado=1', pending: page + '&mp=pending', failure: page },
       auto_return: 'approved',
       notification_url: HOOK_MP_PAY + '?source_news=webhooks',
-      statement_descriptor: 'VAMOSLAPAZ',
+      statement_descriptor: 'VAMOS GOODMED',
       expires: true,
       expiration_date_from: isoMx(Date.now() - 60e3),
       expiration_date_to: isoMx(plan.end),
