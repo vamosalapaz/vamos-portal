@@ -269,12 +269,13 @@
     } catch (e) {}
     return 'link';
   }
-  function waLink(text, slug) {
-    var src = '';
-    try { src = sessionStorage.getItem('vlp_wa_src') || ''; } catch (e) {}
-    var pre = { google: 'gads-', instagram: 'web-ig-', facebook: 'web-fb-' }[src] || 'web-';
-    var code = '[' + pre + 'avail-' + String(slug || 'offerings').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40) + ']';
-    return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text + ' ' + code);
+  // Dec 6, 2026: no [ref] code in the message any more (WhatsApp drop-off fix). The context goes in data-wa-ref instead;
+  // the site footer sends it with the tap to whatsapp-logger /tap, which matches the chat to the tap.
+  function waLink(text) {
+    return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text);
+  }
+  function waRef(slug) {
+    return 'avail-' + String(slug || 'offerings').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
   }
 
   // ---------------------------------------------------------------- query (URL <-> state)
@@ -737,7 +738,7 @@
       inf.ups.forEach(function (o) {
         h += '<article class="vlp-wc-card up"><span class="vlp-wc-k">' + esc(W.upgrade) + '</span><h3>' + esc(nm(o)) + '</h3>' +
           '<p class="vlp-wc-muted">' + esc(W.upgradeNote) + '</p>' + priceHtml(o) +
-          '<a class="vlp-wc-out mag whatsapp-link" data-wa-source="whale-calendar-upgrade" target="_blank" rel="noopener" href="' + esc(waLink(W.waUp(T.onDay(dayLong(d)), guests), o.slug)) + '">' + esc(T.bookWa) + '</a>' +
+          '<a class="vlp-wc-out mag whatsapp-link" data-wa-source="whale-calendar-upgrade" data-wa-ref="' + esc(waRef(o.slug)) + '" target="_blank" rel="noopener" href="' + esc(waLink(W.waUp(T.onDay(dayLong(d)), guests))) + '">' + esc(T.bookWa) + '</a>' +
           '<a class="vlp-wc-link" data-slug="' + esc(o.slug) + '" href="' + esc(offerHref(o, d)) + '">' + esc(ES ? 'Ver detalles' : 'See details') + '</a></article>';
       });
       if (inf.n && inf.none.length) h += '<p class="vlp-wc-muted">' + esc(W.noSpaceOthers(inf.none.join(', '))) + '</p>';
@@ -746,8 +747,8 @@
         for (var x2 = addDays(d, 1); x2 <= monthEnd(month); x2 = addDays(x2, 1)) if (dayInfo(x2).n) { next = x2; break; }
         if (next) h += '<p class="vlp-wc-muted">' + esc(W.closest) + ' <button type="button" class="vlp-wc-link" data-go="' + next + '">' + esc(dayShort(next)) + '</button></p>';
       }
-      h += '<div class="vlp-wc-help"><b>' + esc(W.cantFind) + '</b><a class="vlp-wc-out grn whatsapp-link" data-wa-source="whale-calendar" target="_blank" rel="noopener" href="' +
-        esc(waLink(W.waAsk(T.onDay(dayLong(d)), guests), 'whale-calendar')) + '">' + WA_ICON + esc(W.ask) + '</a></div>';
+      h += '<div class="vlp-wc-help"><b>' + esc(W.cantFind) + '</b><a class="vlp-wc-out grn whatsapp-link" data-wa-source="whale-calendar" data-wa-ref="' + esc(waRef('whale-calendar')) + '" target="_blank" rel="noopener" href="' +
+        esc(waLink(W.waAsk(T.onDay(dayLong(d)), guests))) + '">' + WA_ICON + esc(W.ask) + '</a></div>';
       dayEl.innerHTML = h;
       dayEl.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { sel = b.getAttribute('data-go'); syncUrl(); draw(); }); });
     }
@@ -982,7 +983,7 @@
     return '<div class="vlp-av-rqcard">' +
       '<button type="button" class="vlp-av-rqbtn" data-vlp-request="' + esc(slug) + '" data-vlp-date="' + esc(date || '') + '" data-vlp-guests="' + q.guests + '">' + esc(RQ().req) + '</button>' +
       '<span class="vlp-av-rqnote">' + esc(RQ().cardHelp) + '</span>' +
-      '<a class="vlp-av-wa vlp-av-waout whatsapp-link" data-wa-source="availability-card" target="_blank" rel="noopener" href="' + esc(waLink(msg, o.boat ? o.boat.replace(/\s+/g, '-') : slug)) + '">' + WA_ICON + esc(RQ().waQ) + '</a>' +
+      '<a class="vlp-av-wa vlp-av-waout whatsapp-link" data-wa-source="availability-card" data-wa-ref="' + esc(waRef(o.boat ? o.boat.replace(/\s+/g, '-') : slug)) + '" target="_blank" rel="noopener" href="' + esc(waLink(msg)) + '">' + WA_ICON + esc(RQ().waQ) + '</a>' +
       '</div>';
   }
 
@@ -1086,7 +1087,7 @@
           tripsHtml +
           '<div class="vlp-av-rq2">' +
           '<button type="button" class="vlp-av-rqbtn" data-vlp-request="' + esc(rqSlug) + '" data-vlp-date="' + (q.from === q.to ? q.from : '') + '" data-vlp-guests="' + q.guests + '">' + esc(RQ().req) + '</button>' +
-          '<a class="vlp-av-wa vlp-av-waout whatsapp-link" data-wa-source="availability-ask" target="_blank" rel="noopener" href="' + esc(waLink(msg, o.boat ? o.boat.replace(/\s+/g, '-') : o.slug)) + '">' + WA_ICON + esc(RQ().askWa) + '</a>' +
+          '<a class="vlp-av-wa vlp-av-waout whatsapp-link" data-wa-source="availability-ask" data-wa-ref="' + esc(waRef(o.boat ? o.boat.replace(/\s+/g, '-') : o.slug)) + '" target="_blank" rel="noopener" href="' + esc(waLink(msg)) + '">' + WA_ICON + esc(RQ().askWa) + '</a>' +
           '</div><div class="vlp-av-rqhelp"><span>' + esc(RQ().reqShort) + '</span><span>' + esc(RQ().waShort) + '</span></div>' +
           '</div>';
       }
@@ -1094,7 +1095,7 @@
         '<div class="vlp-av-askrow-top">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '') +
         '<div class="vlp-av-askrow-txt"><b>' + esc(title) + '</b><span>' + esc(line2) + '</span>' + line3 + '</div></div>' +
         tripsHtml +
-        '<a class="vlp-av-wa whatsapp-link" data-wa-source="availability-ask" target="_blank" rel="noopener" href="' + esc(waLink(msg, o.boat ? o.boat.replace(/\s+/g, '-') : o.slug)) + '">' + WA_ICON + esc(btn) + '</a>' +
+        '<a class="vlp-av-wa whatsapp-link" data-wa-source="availability-ask" data-wa-ref="' + esc(waRef(o.boat ? o.boat.replace(/\s+/g, '-') : o.slug)) + '" target="_blank" rel="noopener" href="' + esc(waLink(msg)) + '">' + WA_ICON + esc(btn) + '</a>' +
         '</div>';
     }).filter(Boolean);
     if (!rows.length) { askEl.hidden = true; askEl.innerHTML = ''; return; }
@@ -1114,7 +1115,7 @@
     msgEl.className = 'vlp-av-msg'; msgEl.hidden = false;
     var findMsg = T.waFind(rangeWa(q), q.guests);
     var html = '<h2>' + esc(T.nothing(q.guests, rangeHead(q))) + '</h2><div class="vlp-av-near"></div>' +
-      '<a class="vlp-av-wa whatsapp-link" data-wa-source="availability-none" target="_blank" rel="noopener" href="' + esc(waLink(findMsg, 'none')) + '">' + WA_ICON + esc(T.askFind(rangeShort(q))) + '</a>';
+      '<a class="vlp-av-wa whatsapp-link" data-wa-source="availability-none" data-wa-ref="' + esc(waRef('none')) + '" target="_blank" rel="noopener" href="' + esc(waLink(findMsg)) + '">' + WA_ICON + esc(T.askFind(rangeShort(q))) + '</a>';
     msgEl.innerHTML = html;
     var today = todayLaPaz();
     var f = addDays(q.from, -3); if (f < today) f = today;

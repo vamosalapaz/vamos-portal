@@ -98,7 +98,8 @@
   function addDays(iso, n) { var d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function dayLong(iso) { return iso ? new Date(iso + 'T12:00:00Z').toLocaleDateString(ES ? 'es-MX' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : ''; }
   function track(ev, p) { try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: ev }, p || {})); } catch (e) {} }
-  function waHref(text) { return 'https://wa.me/526122903605?text=' + encodeURIComponent(text.replace(/[¿¡]/g, '') + ' [web-request]'); }
+  // Dec 6, 2026: no [web-request] code in the message any more; data-wa-ref="request" carries it to the tap log (site footer).
+  function waHref(text) { return 'https://wa.me/526122903605?text=' + encodeURIComponent(text.replace(/[¿¡]/g, '')); }
 
   var ready = fetch(API + '/eligible').then(function (r) { return r.json(); }).then(function (j) {
     offers = ((j && j.offers) || []).filter(function (o) { return o.bookNow !== 'Preview' || PREVIEW; });
@@ -290,7 +291,7 @@
     // Sticky bar at the bottom of the modal (Nov 5): deposit due today + the pay button.
     var barAmt = el('b'), barPct = el('em'), barLbl = el('small');
     var bar = el('div', { class: 'bar' }, [err, el('div', { class: 'dl' }, [barLbl, el('span', null, [barAmt, barPct])]), go]);
-    var foot = el('p', { class: 'foot' }, [T.foot, el('a', { class: 'whatsapp-link', 'data-wa-source': 'request-form', target: '_blank', rel: 'noopener', href: waHref(T.waMsg(ES ? cur.nameEs : cur.name, '', '')), text: T.footWa })]);
+    var foot = el('p', { class: 'foot' }, [T.foot, el('a', { class: 'whatsapp-link', 'data-wa-source': 'request-form', 'data-wa-ref': 'request', target: '_blank', rel: 'noopener', href: waHref(T.waMsg(ES ? cur.nameEs : cur.name, '', '')), text: T.footWa })]);
     var form = el('form', { onsubmit: submit }, [
       siblings.length > 1 ? el('label', null, [T.trip, tripSel]) : null,
       calSlot,
@@ -343,7 +344,7 @@
         if (add) {
           addBox.appendChild(el('b', { text: T.bn.addT }));
           addBox.appendChild(el('span', { text: T.bn.addShort + ' ' }));
-          addBox.appendChild(el('a', { class: 'whatsapp-link', 'data-wa-source': 'request-addons', target: '_blank', rel: 'noopener', href: waHref(T.waMsg(ES ? cur.nameEs : cur.name, '', '')), text: T.bn.addWa }));
+          addBox.appendChild(el('a', { class: 'whatsapp-link', 'data-wa-source': 'request-addons', 'data-wa-ref': 'request', target: '_blank', rel: 'noopener', href: waHref(T.waMsg(ES ? cur.nameEs : cur.name, '', '')), text: T.bn.addWa }));
           addBox.appendChild(el('details', null, [el('summary', { text: T.bn.addMore }), el('p', { text: add })]));
         }
         calc(); } else { q = null; err.innerHTML = ''; err.appendChild(el('p', { class: 'err', text: T.errs.not_available })); go.disabled = true; } });
