@@ -8,7 +8,8 @@
    If the current month has no open dates, the first visit jumps to the first month that has some.
    LIVE since Nov 13, 2026. With LIVE = false it shows only after ?cal=1 (remembered in this browser; ?cal=0 turns it off).
    Nov 29, 2026: The Hook's whale shark offers show their listed start time with an asterisk ("Book 12 pm*") and a note
-   that most trips leave then but the government sometimes assigns a different time the day before. */
+   that most trips leave then but the government sometimes assigns a different time the day before.
+   Dec 26, 2026: Google ad click code added to the front of every FareHarbor booking Ref (see adCode below). */
 (function () {
   'use strict';
   var LIVE = true; // Nov 13, 2026: on for everyone (Peter)
@@ -23,6 +24,28 @@
     if (qs.get('cal') === '1') localStorage.setItem('vlp-cal', '1');
     if (qs.get('cal') === '0') localStorage.removeItem('vlp-cal');
   } catch (e) {}
+  // Dec 26, 2026: Google ad click code at the FRONT of FareHarbor's booking Ref, so a booking made on FareHarbor (no WhatsApp)
+  // can still be matched to the Google click and reported to Google Ads. The site footer stores the code (gc + 6 letters/digits,
+  // kept 89 days, localStorage vlp_gclk); the Ref carries it as "g" + the 6 (e.g. g4k9x2m-vamosalapaz-<slug>-cal) so a long
+  // trip name can't push it off the end. The weekly FareHarbor sweep reads the Ref in the dashboard and links the booking to
+  // Vamos Sales → Ad Clicks (code gc4k9x2m). Rewritten at click time, so it works whichever footer script ran first.
+  function adCode() {
+    try {
+      var k = JSON.parse(localStorage.getItem('vlp_gclk') || 'null');
+      if (k && /^gc[a-z0-9]{6}$/.test(k.c || '') && Date.now() - k.t < 89 * 864e5) return 'g' + k.c.slice(2);
+    } catch (e) {}
+    return '';
+  }
+  function withAd(ref) {
+    var c = adCode(); ref = String(ref || 'vamosalapaz');
+    return c && ref.indexOf(c + '-') !== 0 ? c + '-' + ref.replace(/^g[a-z0-9]{6}-/, '') : ref;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href*="fareharbor.com/embeds/book/"]');
+    if (!a || !adCode()) return;
+    try { var u = new URL(a.href); u.searchParams.set('ref', withAd(u.searchParams.get('ref'))); a.href = u.toString(); } catch (er) {}
+  }, true);
+
   var on = LIVE; try { on = on || localStorage.getItem('vlp-cal') === '1'; } catch (e) {}
   if (!on) return;
 
@@ -172,7 +195,7 @@
       var b = info.book, p = new URLSearchParams();
       if (b.flow) p.set('flow', b.flow);
       if (b.schedule) p.set('schedule-uuid', b.schedule);
-      p.set('asn', 'vamosalapaz-mxn'); p.set('asn-ref', 'vamosalapaz-mxn'); p.set('ref', b.ref); p.set('full-items', 'yes');
+      p.set('asn', 'vamosalapaz-mxn'); p.set('asn-ref', 'vamosalapaz-mxn'); p.set('ref', withAd(b.ref)); p.set('full-items', 'yes');
       return 'https://fareharbor.com/embeds/book/' + b.co + '/items/' + b.item + '/availability/' + s.id + '/book/?' + p.toString();
     }
 
