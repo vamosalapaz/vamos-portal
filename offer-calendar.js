@@ -40,9 +40,14 @@
     var c = adCode(); ref = String(ref || 'vamosalapaz');
     return c && ref.indexOf(c + '-') !== 0 ? c + '-' + ref.replace(/^g[a-z0-9]{6}-/, '') : ref;
   }
-  document.addEventListener('click', function (e) {
+  // Listen on window in the capture phase: FareHarbor's lightframe script (embeds/api/v1/?autolightframe=yes) catches clicks on
+  // FareHarbor links and stops them before document/anchor listeners run (found Dec 26, 2026).
+  window.addEventListener('click', function (e) {
     var a = e.target && e.target.closest && e.target.closest('a[href*="fareharbor.com/embeds/book/"]');
-    if (!a || !adCode()) return;
+    if (!a) return;
+    // The plain "Book now" button (shown when the calendar can't load) counts as a booking tap too.
+    if (a.classList.contains('vlp-book-btn')) track('offer_booking_click', { offer_slug: SLUG });
+    if (!adCode()) return;
     try { var u = new URL(a.href); u.searchParams.set('ref', withAd(u.searchParams.get('ref'))); a.href = u.toString(); } catch (er) {}
   }, true);
 
@@ -216,22 +221,26 @@
         h += '<div class="vlp-oc-btns">' + slots.map(function (s, i) {
           var label = T.bookAt(fmtTime(s.t) + (tsdb() ? '*' : ''));
           var extra = info.type === 'shared' && s.s != null && s.s <= 5 ? '<small>· ' + esc(T.left(s.s)) + '</small>' : '';
-          return '<a class="vlp-oc-book" data-i="' + i + '" href="' + esc(bookHref(s)) + '">' + esc(label) + extra + '</a>';
+          return '<a class="vlp-oc-book" data-i="' + i + '" data-d="' + esc(sel) + '" data-t="' + esc(s.t) + '" href="' + esc(bookHref(s)) + '">' + esc(label) + extra + '</a>';
         }).join('') + '</div>';
         if (tsdb()) h += '<p class="vlp-oc-m">' + esc(T.tsdb(fmtTime(slots[0].t))) + '</p>';
       }
       dayEl.innerHTML = h;
       dayEl.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { sel = b.getAttribute('data-go'); draw(); }); });
       dayEl.querySelectorAll('[data-nm]').forEach(function (b) { b.addEventListener('click', function () { month = addMonths(month, 1); sel = ''; load(); }); });
-      dayEl.querySelectorAll('.vlp-oc-book').forEach(function (a) {
-        a.addEventListener('click', function () {
-          var s = slots[+a.getAttribute('data-i')];
-          var u = API + '/go?o=' + SLUG + '&d=' + sel + '&t=' + s.t + '&src=web';
-          try { if (!(navigator.sendBeacon && navigator.sendBeacon(u))) fetch(u, { method: 'POST', mode: 'no-cors', keepalive: true }); } catch (e) {}
-          track('offer_calendar_book', { offer_slug: SLUG, trip_date: sel, departure: s.t });
-        });
-      });
     }
+
+    // Book taps: logged (Checkout Link Taps, POST /go) and pushed to the dataLayer (offer_calendar_book → Google Ads "FareHarbor
+    // booking click", Meta InitiateCheckout, GA4). Dec 26, 2026: moved from a listener on each button to window capture phase,
+    // because FareHarbor's lightframe stops the click first, so none of these had fired since the lightframe took over.
+    window.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest && e.target.closest('.vlp-oc-book');
+      if (!a || !box.contains(a)) return;
+      var d = a.getAttribute('data-d') || sel, t = a.getAttribute('data-t') || '';
+      var u = API + '/go?o=' + SLUG + '&d=' + d + '&t=' + t + '&src=web';
+      try { if (!(navigator.sendBeacon && navigator.sendBeacon(u))) fetch(u, { method: 'POST', mode: 'no-cors', keepalive: true }); } catch (er) {}
+      track('offer_calendar_book', { offer_slug: SLUG, trip_date: d, departure: t });
+    }, true);
 
     load();
   }
