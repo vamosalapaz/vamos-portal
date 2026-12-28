@@ -1174,9 +1174,10 @@
     var f = inv.fields, name = f['Broker name']; if (!name) return null;
     var com = f['Broker deal'] === 'Commission', amt = n(f['Broker commission']), st = f['Broker commission settled'] || '';
     var small = (com ? 'Commission deal: ' + money(amt) + ' to ' + name + (st ? ' · ' + st : ' · not settled yet') + '.' : 'Net rate: the price here is your net; ' + name + ' sets the customer price.')
-      + '\nThe booking page is ' + name + '\'s partner page: their receipt, with copy buttons for the trip details, EN/ES, hide prices and Download PDF.'
+      + (f['Message customer'] ? '\nThe booking link opens the normal customer page. ' + name + ' has their own link (Partner page below): live payments and balance, copy buttons, EN/ES, hide prices and Download PDF.'
+        : '\nThe booking page is ' + name + '\'s partner page: their receipt, with copy buttons for the trip details, EN/ES, hide prices and Download PDF.')
       + (f['Message customer'] ? '' : '\nNo automatic WhatsApp messages go to the phone on this booking.');
-    var btns = [h('a', { class: 'btn sec', href: customerPage(f), target: '_blank', rel: 'noopener' }, ['Partner page'])];
+    var btns = [h('a', { class: 'btn sec', href: customerPage(f) + '&socio=1', target: '_blank', rel: 'noopener' }, ['Partner page'])];
     if (com && !cancelled && !st) {
       btns.push(h('button', { class: 'btn sec', type: 'button', onclick: function () { brokerSettle(inv, 'Paid to broker'); } }, ['Paid ' + name]));
       btns.push(h('button', { class: 'btn sec', type: 'button', onclick: function () { brokerSettle(inv, 'Broker keeps it'); } }, [name + ' kept it']));

@@ -35,7 +35,10 @@
         vamos-requests POST /broker-name), an optional "Preparado para" customer name (PDF only) and editable notes (start from Note to customer; departure time is locked) (both stay on
         the broker's phone, never sent to us), copy buttons for each trip detail, "Copiar todo para WhatsApp", an ES / EN switch,
         "Ocultar precios" and "Descargar PDF" (a print-only sheet built from what's on screen). The footer line "Hecho con Vamos a
-        La Paz" links to /for-operators and is never in the PDF. */
+        La Paz" links to /for-operators and is never in the PDF.
+   Dec 28, 2026: a broker booking with "Message customer" ticked (invoicing: "Send automatic WhatsApp messages…") belongs to an
+        end customer we deal with directly (e.g. MeXplore sales): it shows the normal customer page and footer, with no mention of
+        the broker. Unticked = the partner page, as before. &socio=1 on the link always opens the partner page (the broker's own link). Needs "Message customer" in the customer page scenario (Make 6563277). */
 (function () {
   'use strict';
 
@@ -265,7 +268,7 @@
 
   // Every page ends with a link to the main site, in the customer's language.
   function footer() {
-    if (inv && inv.fields && inv.fields['Broker name'] && inv.fields.Kind !== 'Quick payment') return pFooter();
+    if (inv && inv.fields && partnerView() && inv.fields.Kind !== 'Quick payment') return pFooter();
     foot.innerHTML = '';
     foot.appendChild(h('p', { text: L.explore }));
     foot.appendChild(h('a', { href: L.site }, [L.siteLabel + ' →']));
@@ -281,6 +284,9 @@
   function eyebrowName() { return f()['Business line'] === 'Good Medicine direct' ? 'Good Medicine La Paz Charters · ' + L.via + ' Vamos a La Paz' : 'Vamos a La Paz'; }
 
   function f() { return inv.fields; }
+  // Broker bookings show the partner page, unless "Message customer" is ticked (the end customer uses this page).
+  // The broker's own link has &socio=1 and always opens the partner page (same booking, live payments; it never shows the commission).
+  function partnerView() { return !!f()['Broker name'] && (qs.get('socio') === '1' || !f()['Message customer']); }
   // WhatsApp for questions/receipts: Good Medicine's own number on Good Medicine payments, otherwise Vamos.
   function waNum() { return f()['Business line'] === 'Good Medicine direct' ? GM_WA : VAMOS_WA; }
   function isQuick() { return f().Kind === 'Quick payment'; }
@@ -289,7 +295,7 @@
   function render() {
     var x = f(), st = x.Status;
     if (isQuick()) return renderQuick();
-    if (x['Broker name'] && !(rq && rq.status && rq.status !== 'Accepted' && rq.status !== 'Booked' && rq.status !== 'Hold ready')) return renderPartner();
+    if (partnerView() && !(rq && rq.status && rq.status !== 'Accepted' && rq.status !== 'Booked' && rq.status !== 'Hold ready')) return renderPartner();
     // Book Now: back from Stripe while we check the calendar and take the deposit, show the normal "confirming" view.
     var bnPending = rq && rq.bookNow && rq.status === 'Awaiting card' && JUST_PAID;
     // Nov 15, 2026: "Hold ready" = booking made on the invoicing screen, card hold first: the normal page with a hold button.
